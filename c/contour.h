@@ -11,4 +11,6 @@ BoundingBox get_bounding_box(Contour *contour);
 unsigned char *crop_image(unsigned char *img, int width, int height,
                           int channels, BoundingBox box);
 
+Contour trace_contour(unsigned char *img, int start_x, int start_y, int width,
+                      int height, unsigned char *visited);
 #endif
