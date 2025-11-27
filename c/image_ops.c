@@ -1,17 +1,15 @@
 #include "image_ops.h"
-#include "stb_image.h"
-#include "stb_image_write.h"
 #include <math.h>
 #include <stdlib.h>
 
 unsigned char *grayscale_image(unsigned char *img, int width, int height) {
   int total_size = width * height;
-  unsigned char *gray = malloc(total_size + 1);
+  unsigned char *gray = malloc(total_size * 1);
 
   for (int px = 0; px < total_size; px++) {
-    unsigned char r = img[px];
-    unsigned char g = img[px + 1];
-    unsigned char b = img[px + 2];
+    unsigned char r = img[px * 3];
+    unsigned char g = img[px * 3 + 1];
+    unsigned char b = img[px * 3 + 2];
     unsigned char gray_val = (r + g + b) / 3;
     gray[px] = gray_val;
   }
@@ -25,12 +23,12 @@ unsigned char *blur_image(unsigned char *img, int width, int height) {
                         {2 / 16.0, 4 / 16.0, 2 / 16.0},
                         {1 / 16.0, 2 / 16.0, 1 / 16.0}};
 
-  for (int y = 0; y < height - 1; y++) {
-    for (int x = 0; x < width - 1; x++) {
+  for (int y = 1; y < height - 1; y++) {
+    for (int x = 1; x < width - 1; x++) {
       float sum = 0.0;
       for (int ky = -1; ky <= 1; ky++) {
         for (int kx = -1; kx <= 1; kx++) {
-          int n_index = (y + ky) * width + (kx + x);
+          int n_index = (y + ky) * width + (x + kx);
           int px_val = img[n_index];
           float kernel_w = kernel[ky + 1][kx + 1];
           sum += kernel_w * px_val;
@@ -60,7 +58,7 @@ unsigned char *detect_edges(unsigned char *img, int width, int height) {
           gy_sum += px_val * k_vertical[ky + 1][kx + 1];
         }
       }
-      float magnitude = sqrt(gx_sum * gx_sum * gy_sum * gy_sum);
+      float magnitude = sqrt(gx_sum * gx_sum + gy_sum * gy_sum);
       if (magnitude > 150) {
         edges[y * width + x] = 250;
       } else {
@@ -69,10 +67,4 @@ unsigned char *detect_edges(unsigned char *img, int width, int height) {
     }
   }
   return edges;
-}
-
-int is_edge(unsigned char *img, int x, int y, int width, int height) {
-  if (x < 0 || x >= width || y < 0 || y >= height)
-    return 0;
-  return img[y * width + x] > 128;
 }

@@ -1,8 +1,12 @@
 package main
 
 /*
+#cgo CFLAGS: -I./c
 #cgo LDFLAGS: -lm
 #include "c/processor.h"
+#include "c/image_processor.c"
+#include "c/image_ops.c"
+#include "c/contour.c"
 #include <stdlib.h>
 */
 import "C"
@@ -39,12 +43,17 @@ func findImageFiles(dirpath string) ([]string, error) {
 }
 
 func processImage(inputPath, outputPath string) bool {
+	fmt.Printf("DEBUG: processImage called: %s -> %s\n", inputPath, outputPath)
+
 	inputPathC := C.CString(inputPath)
 	outputPathC := C.CString(outputPath)
 	defer C.free(unsafe.Pointer(inputPathC))
 	defer C.free(unsafe.Pointer(outputPathC))
 
+	fmt.Printf("DEBUG: Calling C function\n")
 	result := C.process_image(inputPathC, outputPathC)
+	fmt.Printf("DEBUG: C returned: %d\n", result)
+
 	return result == 0
 }
 
@@ -54,8 +63,9 @@ func processAllImages(inputDir, outputDir string, imageFiles []string) (int, int
 
 	var wg sync.WaitGroup
 	for i, filename := range imageFiles {
-		defer wg.Add(1)
+		wg.Add(1)
 		go func(index int, name string) {
+			defer wg.Done()
 			inputPath := filepath.Join(inputDir, name)
 			outputPath := filepath.Join(outputDir, name)
 
